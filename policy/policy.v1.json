@@ -1,0 +1,145 @@
+{
+  "version": "v1",
+  "kind": "baseline",
+  "based_on_version": null,
+  "label": "SOP starting thresholds (demo values, not any bank's policy)",
+  "thresholds": {
+    "T-FOIR-B1": { "version": 1, "value": 0.40, "label": "FOIR cap, income below ₹50,000 a month", "why": "Lower incomes have less room after essentials" },
+    "T-FOIR-B2": { "version": 1, "value": 0.50, "label": "FOIR cap, income ₹50,000–₹1.5 lakh a month", "why": "Standard cap for the middle band" },
+    "T-FOIR-B3": { "version": 1, "value": 0.60, "label": "FOIR cap, income above ₹1.5 lakh a month", "why": "Higher incomes have more room after essentials" },
+    "T-FOIR-BAND-LOW": { "version": 1, "value": 50000, "label": "Lower FOIR band boundary (₹ a month)", "why": "SOP §7a" },
+    "T-FOIR-BAND-HIGH": { "version": 1, "value": 150000, "label": "Upper FOIR band boundary (₹ a month)", "why": "SOP §7a" },
+    "T-FOIR-UNSTABLE-CUT": { "version": 1, "value": 0.10, "label": "FOIR cap cut for unstable income", "why": "Volatile income raises the risk of missed EMIs" },
+    "T-INC-CONFLICT": { "version": 1, "value": 0.25, "label": "Declared vs verified income gap treated as a conflict", "why": "Conflicts are never averaged; they go to a credit officer" },
+    "T-STABILITY-CV": { "version": 1, "value": 0.40, "label": "Monthly credits variation above which income is unstable", "why": "SOP §7a income stability" },
+    "T-SCORE-PRIME": { "version": 1, "value": 750, "label": "Credit score: prime from", "why": "Bands steer pricing and routing" },
+    "T-SCORE-STANDARD": { "version": 1, "value": 700, "label": "Credit score: standard from", "why": "Bands steer pricing and routing" },
+    "T-SCORE-REFER": { "version": 1, "value": 650, "label": "Credit score: refer from (below: decline unsecured)", "why": "No history is not bad history" },
+    "T-ENQUIRIES-6M": { "version": 1, "value": 4, "label": "Hard enquiries in 6 months above which to flag", "why": "Many recent applications often mean stress" },
+    "T-CARD-UTIL": { "version": 1, "value": 0.70, "label": "Card utilisation above which to flag", "why": "An early stress signal" },
+    "T-BOUNCES-6M": { "version": 1, "value": 2, "label": "Cheque/ECS bounces in 6 months at which to flag", "why": "Shows cash-flow strain directly" },
+    "T-BUFFER-MONTHS": { "version": 1, "value": 6, "label": "Emergency buffer below which there is a foundation gap (months)", "why": "Buffer before risk" },
+    "T-TURNOVER-GAP": { "version": 1, "value": 0.20, "label": "Turnover gap between any two sources that triggers a referral", "why": "Some gap is normal, hence 20% and not zero" },
+    "T-GST-ON-TIME": { "version": 1, "value": 10, "label": "GST returns filed on time in the last 12 periods, below which to flag", "why": "Late filing often accompanies cash stress" },
+    "T-CONCENTRATION": { "version": 1, "value": 0.60, "label": "Top-3 buyer share above which to flag", "why": "Losing one buyer could break repayment" },
+    "T-DSCR-MIN": { "version": 1, "value": 1.25, "label": "Minimum debt service coverage", "why": "Leaves a 25% cushion over loan payments" },
+    "T-AGE-MIN": { "version": 1, "value": 21, "label": "Minimum borrower age (demo value)", "why": "Demo assumption; confirm with the bank" },
+    "T-AGE-REFER": { "version": 1, "value": 75, "label": "Age from which the case is referred", "why": "SOP §8: customers aged 75+ are referred" },
+    "T-OD-CREDITS-MULT": { "version": 1, "value": 1.5, "label": "Overdraft limit as a multiple of average monthly bank credits", "why": "Demo value (eng review C6)" },
+    "T-CC-STOCK-PCT": { "version": 1, "value": 0.75, "label": "Cash credit drawing power: share of stock", "why": "Demo value" },
+    "T-CC-DEBTORS-PCT": { "version": 1, "value": 0.60, "label": "Cash credit drawing power: share of debtors under 90 days", "why": "Demo value" },
+    "T-FETCH-MAX-AGE-DAYS": { "version": 1, "value": 30, "label": "Fetched data older than this is stale (days)", "why": "Stale data means Need more data and a fresh consent" }
+  },
+  "income_proof_by_customer_type": {
+    "salaried": "epfo_salary",
+    "self_employed": "itr",
+    "proprietor": "itr"
+  },
+  "products": [
+    {
+      "id": "home_loan", "name": "Home loan", "need_type": "borrow",
+      "purposes": ["home_purchase"], "eligible_customer_types": ["salaried", "self_employed"],
+      "secured": true, "collateral_source": "purchase", "collateral_type": "property",
+      "rate_annual": 0.0875, "revolving": false,
+      "tenure_months_min": 60, "tenure_months_max": 360, "default_tenure_months": 240,
+      "amount_min": 500000, "amount_max": 50000000, "processing_fee_pct": 0.005,
+      "limit_basis": "ltv_tiers", "ltv": null,
+      "ltv_tiers": [ { "upto": 3000000, "ltv": 0.90 }, { "upto": 7500000, "ltv": 0.80 }, { "upto": null, "ltv": 0.75 } ],
+      "income_test": "foir", "needs_income_proof": true,
+      "required_sources": ["aa_statements", "land_records"], "part_prepayment": true
+    },
+    {
+      "id": "lap", "name": "Loan against property", "need_type": "borrow",
+      "purposes": ["business_expansion", "personal_expense", "working_capital"], "eligible_customer_types": ["self_employed", "proprietor"],
+      "secured": true, "collateral_source": "declared", "collateral_type": "property",
+      "rate_annual": 0.105, "revolving": false,
+      "tenure_months_min": 60, "tenure_months_max": 180, "default_tenure_months": 120,
+      "amount_min": 500000, "amount_max": 50000000, "processing_fee_pct": 0.01,
+      "limit_basis": "ltv", "ltv": 0.60, "ltv_tiers": [],
+      "income_test": "foir", "needs_income_proof": true,
+      "required_sources": ["aa_statements", "land_records"], "part_prepayment": true
+    },
+    {
+      "id": "personal_loan", "name": "Personal loan", "need_type": "borrow",
+      "purposes": ["personal_expense", "short_term_personal", "car_purchase", "business_expansion"], "eligible_customer_types": ["salaried", "self_employed"],
+      "secured": false, "collateral_source": "none", "collateral_type": null,
+      "rate_annual": 0.135, "revolving": false,
+      "tenure_months_min": 12, "tenure_months_max": 60, "default_tenure_months": 36,
+      "amount_min": 50000, "amount_max": 2500000, "processing_fee_pct": 0.02,
+      "limit_basis": "none", "ltv": null, "ltv_tiers": [],
+      "income_test": "foir", "needs_income_proof": true,
+      "required_sources": ["aa_statements"], "part_prepayment": false
+    },
+    {
+      "id": "car_loan", "name": "Car loan", "need_type": "borrow",
+      "purposes": ["car_purchase"], "eligible_customer_types": ["salaried", "self_employed"],
+      "secured": true, "collateral_source": "purchase", "collateral_type": "vehicle",
+      "rate_annual": 0.09, "revolving": false,
+      "tenure_months_min": 12, "tenure_months_max": 84, "default_tenure_months": 60,
+      "amount_min": 100000, "amount_max": 5000000, "processing_fee_pct": 0.005,
+      "limit_basis": "ltv", "ltv": 0.80, "ltv_tiers": [],
+      "income_test": "foir", "needs_income_proof": true,
+      "required_sources": ["aa_statements"], "part_prepayment": true
+    },
+    {
+      "id": "lafd", "name": "Loan against FD", "need_type": "borrow",
+      "purposes": ["short_term_personal", "personal_expense", "business_expansion", "working_capital"], "eligible_customer_types": ["salaried", "self_employed", "proprietor"],
+      "secured": true, "collateral_source": "declared", "collateral_type": "fd",
+      "rate_annual": 0.075, "revolving": false,
+      "tenure_months_min": 1, "tenure_months_max": 120, "default_tenure_months": 12,
+      "amount_min": 25000, "amount_max": 50000000, "processing_fee_pct": 0,
+      "limit_basis": "ltv", "ltv": 0.90, "ltv_tiers": [],
+      "income_test": "none", "needs_income_proof": false,
+      "required_sources": ["bank_internal"], "part_prepayment": true
+    },
+    {
+      "id": "business_od", "name": "Business overdraft", "need_type": "borrow",
+      "purposes": ["working_capital"], "eligible_customer_types": ["proprietor"],
+      "secured": false, "collateral_source": "none", "collateral_type": null,
+      "rate_annual": 0.115, "revolving": true,
+      "tenure_months_min": 12, "tenure_months_max": 12, "default_tenure_months": 12,
+      "amount_min": 200000, "amount_max": 20000000, "processing_fee_pct": 0.01,
+      "limit_basis": "od_credits", "ltv": null, "ltv_tiers": [],
+      "income_test": "none", "needs_income_proof": true,
+      "required_sources": ["aa_statements", "gst"], "part_prepayment": true
+    },
+    {
+      "id": "cash_credit", "name": "Cash credit", "need_type": "borrow",
+      "purposes": ["working_capital"], "eligible_customer_types": ["proprietor"],
+      "secured": true, "collateral_source": "declared", "collateral_type": "stock_debtors",
+      "rate_annual": 0.105, "revolving": true,
+      "tenure_months_min": 12, "tenure_months_max": 12, "default_tenure_months": 12,
+      "amount_min": 500000, "amount_max": 50000000, "processing_fee_pct": 0.01,
+      "limit_basis": "drawing_power", "ltv": null, "ltv_tiers": [],
+      "income_test": "none", "needs_income_proof": true,
+      "required_sources": ["commercial_bureau", "aa_statements", "gst"], "part_prepayment": true
+    },
+    {
+      "id": "term_loan_machinery", "name": "Term loan (machinery)", "need_type": "borrow",
+      "purposes": ["machinery_purchase"], "eligible_customer_types": ["proprietor"],
+      "secured": true, "collateral_source": "purchase", "collateral_type": "machinery",
+      "rate_annual": 0.1075, "revolving": false,
+      "tenure_months_min": 36, "tenure_months_max": 84, "default_tenure_months": 60,
+      "amount_min": 500000, "amount_max": 20000000, "processing_fee_pct": 0.01,
+      "limit_basis": "ltv", "ltv": 0.75, "ltv_tiers": [],
+      "income_test": "dscr", "needs_income_proof": true,
+      "required_sources": ["aa_statements", "gst", "udyam"], "part_prepayment": true
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "R-PSL-MSME", "version": 1,
+      "description": "Business credit to a proprietor MSME is tagged priority-sector eligible",
+      "when": { "product_ids": ["business_od", "cash_credit", "term_loan_machinery"], "customer_types": ["proprietor"] },
+      "effect": "tag", "tag": "priority-sector eligible",
+      "customer_message": "This loan may count towards the bank's priority-sector lending."
+    },
+    {
+      "id": "R-PL-LARGE-DOCS", "version": 1,
+      "description": "Personal loans above ₹10 lakh need two extra documents and a higher approval",
+      "when": { "product_ids": ["personal_loan"], "amount_above": 1000000 },
+      "effect": "restrict", "condition": "Two extra income documents and branch-head approval",
+      "customer_message": "For this amount we need two more income documents."
+    }
+  ]
+}
