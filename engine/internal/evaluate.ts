@@ -40,6 +40,22 @@ const GATE_NAMES = {
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+const BINDING_TEXT: Record<Limits["binding"], string> = {
+  foir: "the FOIR limit",
+  dscr: "the DSCR limit",
+  collateral: "the collateral limit",
+  product_cap: "the product cap",
+  requested: "the requested amount",
+};
+
+const COLLATERAL_TEXT: Record<string, string> = {
+  property: "property",
+  vehicle: "vehicle",
+  fd: "FD",
+  stock_debtors: "stock and debtors",
+  machinery: "machinery",
+};
+
 // ---------------------------------------------------------------------------
 // Candidates and required sources (fixed at lock)
 // ---------------------------------------------------------------------------
@@ -78,7 +94,7 @@ export function deriveCandidatesImpl(
       continue;
     }
     if (p.collateral_source === "declared" && needLine.collateral?.type !== p.collateral_type && !named) {
-      excluded.push({ product_id: p.id, reason: `Needs declared ${p.collateral_type} collateral` });
+      excluded.push({ product_id: p.id, reason: `Needs declared ${COLLATERAL_TEXT[p.collateral_type ?? ""] ?? p.collateral_type} collateral` });
       continue;
     }
     candidates.push(p.id);
@@ -467,7 +483,14 @@ export function decide(args: {
     const tags: string[] = [];
     const alternatives: string[] = [];
     const reasons: GateReason[] = [
-      { code: "OFFER", message: `${top.product_name} ranks first among ${ranked.length} eligible product(s)`, rule: null },
+      {
+        code: "OFFER",
+        message:
+          ranked.length === 1
+            ? `${top.product_name} is the only eligible product`
+            : `${top.product_name} ranks first of ${ranked.length} eligible products`,
+        rule: null,
+      },
     ];
     if (top.amount < needLine.amount) {
       const p = spec(top.product_id);
@@ -478,7 +501,7 @@ export function decide(args: {
         tags.push("purpose_not_fully_funded");
         reasons.push({
           code: "REDUCED",
-          message: `Offered ${rs(top.amount)} against ${rs(needLine.amount)} requested (${top.limits?.binding} limit binds)`,
+          message: `Offered ${rs(top.amount)} against ${rs(needLine.amount)} requested: ${top.limits ? BINDING_TEXT[top.limits.binding] : "a limit"} binds`,
           rule: null,
         });
         alternatives.push("Add a co-applicant's income to raise the FOIR limit");

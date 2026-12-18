@@ -166,7 +166,8 @@ export function computeInsights(args: {
         sources: incomeSources,
         fetch_ids: incomeFetches,
         data_as_of: aaAsOf ?? itr?.payload.assessment_year ?? null,
-        flag: incomeConflict ? "income_conflict" : null,
+        // Below the conflict threshold the lower figure is used and the gap is still shown (SOP §7a)
+        flag: incomeConflict ? "income_conflict" : declaredIncome !== verifiedIncome ? "income_lower_used" : null,
         rule: thRef(policy, "T-INC-CONFLICT"),
         detail: `Declared ₹${declaredIncome.toLocaleString("en-IN")} vs verified ₹${verifiedIncome.toLocaleString(
           "en-IN",

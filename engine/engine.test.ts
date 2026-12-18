@@ -94,7 +94,7 @@ describe("persona decisions under policy v1 (exact rupees)", () => {
     expect(pl.emi).toBe(13_806);
     // the lower of declared (₹90,000) and verified (₹82,400) income is used
     const income = r.insightSheet.insights.find((i) => i.key === "monthly_income");
-    expect(income).toMatchObject({ value: 82_400, label: "verified" });
+    expect(income).toMatchObject({ value: 82_400, label: "verified", flag: "income_lower_used" });
     // the foundation flag is explained, never blocks
     expect(car.gates[1]).toMatchObject({ gate: 2, status: "flag" });
   });
