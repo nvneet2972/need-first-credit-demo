@@ -48,6 +48,11 @@ describe("personas through the database", () => {
     expect(row!.fetch_ids).toHaveLength(run.line.required_sources.length);
   });
 
+  test("five callers registering the baseline at once all get the same row", async () => {
+    const ids = await Promise.all(Array.from({ length: 5 }, () => registerBaseline(db)));
+    expect(new Set(ids).size).toBe(1);
+  });
+
   test("the baseline policy is registered once and checked by content hash (D26)", async () => {
     expect(await registerBaseline(db)).toBeTruthy();
     const err = await failure(

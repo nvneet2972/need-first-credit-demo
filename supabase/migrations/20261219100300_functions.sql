@@ -321,17 +321,20 @@ begin
   if p_role <> 'seeder' then
     raise exception 'ACCESS: only the seeding routine registers a baseline policy';
   end if;
-  select * into v_existing from public.policies where version = p_version;
-  if found then
-    if v_existing.kind <> 'baseline' or v_existing.content_hash <> p_content_hash then
-      raise exception 'POLICY: % is already registered with different content', p_version;
-    end if;
-    return v_existing.id;
-  end if;
+  -- Seeding and app start may register at the same moment: insert-or-skip,
+  -- then compare against whichever row won.
   insert into public.policies (version, kind, label, document, content_hash, created_by)
   values (p_version, 'baseline', p_label, p_document, p_content_hash, p_actor)
+  on conflict (version) do nothing
   returning id into v_id;
-  return v_id;
+  if v_id is not null then
+    return v_id;
+  end if;
+  select * into v_existing from public.policies where version = p_version;
+  if v_existing.kind <> 'baseline' or v_existing.content_hash <> p_content_hash then
+    raise exception 'POLICY: % is already registered with different content', p_version;
+  end if;
+  return v_existing.id;
 end
 $$;
 
@@ -352,7 +355,9 @@ begin
   if not found then
     raise exception 'POLICY: % is not a baseline policy', p_based_on;
   end if;
-  if not exists (select 1 from public.cases where id = p_case) then
+  -- Lock the case so two what-ifs on it at once cannot take the same number.
+  perform 1 from public.cases where id = p_case for update;
+  if not found then
     raise exception 'INPUT: unknown case %', p_case;
   end if;
   if (p_document - v_meta) <> (v_base.document - v_meta) then
