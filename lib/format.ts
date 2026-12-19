@@ -50,3 +50,29 @@ export function productStatusLine(p: ProductEvaluation, offeredId: string | null
       return "Need more data";
   }
 }
+
+const istClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+const istDay = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+
+/** 14:05 IST from any ISO time. */
+export function istTime(iso: string | null | undefined): string {
+  return iso ? istClock.format(new Date(iso)) : "—";
+}
+
+/** 19 Dec 2026 from any ISO time. */
+export function istDate(iso: string | null | undefined): string {
+  return iso ? istDay.format(new Date(iso)) : "—";
+}
+
+/** Catalog product names, as in policy v1 (shared by server and client components). */
+export const PRODUCT_NAMES: Record<string, string> = {
+  home_loan: "Home loan",
+  lap: "Loan against property",
+  personal_loan: "Personal loan",
+  car_loan: "Car loan",
+  lafd: "Loan against FD",
+  business_od: "Business overdraft",
+  cash_credit: "Cash credit",
+  term_loan_machinery: "Term loan (machinery)",
+};
+

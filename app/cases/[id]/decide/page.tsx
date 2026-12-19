@@ -39,7 +39,7 @@ export default async function DecidePage({ params }: { params: Promise<{ id: str
         <NeedPanel fc={fc} />
         <GateTable fc={fc} />
         <DecisionBox fc={fc} />
-        <InsightSheetTable fc={fc} />
+        <InsightSheetTable sheet={fc.insightSheet} />
       </main>
       <aside className="decide-side">
         <WhyChain fc={fc} />

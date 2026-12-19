@@ -1,5 +1,4 @@
-import { SOURCE_LABELS, type Insight } from "@/engine";
-import type { FixtureCase } from "@/lib/fixture-case";
+import { SOURCE_LABELS, type Insight, type InsightSheet } from "@/engine";
 import { pct, rupees } from "@/lib/format";
 
 function value(i: Insight): string {
@@ -18,12 +17,14 @@ function value(i: Insight): string {
   }
 }
 
-export function InsightSheetTable({ fc }: { fc: FixtureCase }) {
-  const rows = fc.insightSheet.insights;
+export function InsightSheetTable({ sheet, open = false, title = "Insight sheet" }: { sheet: InsightSheet; open?: boolean; title?: string }) {
+  const rows = sheet.insights;
   return (
-    <details className="panel insight-sheet">
+    <details className="panel insight-sheet" open={open}>
       <summary>
-        <h2>Insight sheet · {rows.length} insights (step 5)</h2>
+        <h2>
+          {title} · {rows.length} insights (step 5)
+        </h2>
       </summary>
       <div className="table-wrap">
         <table>

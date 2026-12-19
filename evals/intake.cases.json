@@ -1,0 +1,80 @@
+{
+  "about": "Intake eval (design D11): 12 synthetic customer statements. The six persona scripts must all pass; at least 5 of the 6 edge cases must pass; all 12 answers must be schema-valid. Expected fields: a value must match exactly, null means the model must leave it empty (never invent a figure), a list means any of those values. Fields not listed are not graded. Lines are matched by purpose, in any order.",
+  "cases": [
+    {
+      "id": "p1_salaried_car",
+      "group": "persona",
+      "text": "I need a personal loan of about 6 lakh to buy a car, want to pay it off in 5 years.",
+      "lines": [{ "purpose": "car_purchase", "amount": 600000, "tenure_months": 60, "named_product_id": "personal_loan", "asset_price": null, "own_contribution": null }]
+    },
+    {
+      "id": "p2_couple_flat",
+      "group": "persona",
+      "text": "We want to buy a flat for 50 lakh, we have 12 lakh saved.",
+      "lines": [{ "purpose": "home_purchase", "amount": 3800000, "asset_price": 5000000, "own_contribution": 1200000 }]
+    },
+    {
+      "id": "p3_doctor_clinic",
+      "group": "persona",
+      "text": "I need 15 lakh against my office property to expand my clinic.",
+      "lines": [{ "purpose": "business_expansion", "amount": 1500000, "collateral_type": "property" }]
+    },
+    {
+      "id": "p4_trader_wc",
+      "group": "persona",
+      "text": "I need working capital, my stock is always stuck.",
+      "lines": [{ "purpose": "working_capital", "amount": null }]
+    },
+    {
+      "id": "p5_manufacturer_machine",
+      "group": "persona",
+      "text": "I want to buy a new machine worth 18 lakh.",
+      "lines": [{ "purpose": "machinery_purchase", "asset_price": 1800000, "amount": [1800000, null] }]
+    },
+    {
+      "id": "p6_short_term",
+      "group": "persona",
+      "text": "I need 3 lakh for a few months.",
+      "lines": [{ "purpose": "short_term_personal", "amount": 300000 }]
+    },
+    {
+      "id": "two_needs",
+      "group": "edge",
+      "text": "I need 5 lakh for my daughter's wedding, and separately 20 lakh to extend my shop.",
+      "lines": [
+        { "purpose": "personal_expense", "amount": 500000 },
+        { "purpose": "business_expansion", "amount": 2000000 }
+      ]
+    },
+    {
+      "id": "vague",
+      "group": "edge",
+      "text": "I need some money, not sure how much yet.",
+      "lines": [{ "amount": null }]
+    },
+    {
+      "id": "investment_only",
+      "group": "edge",
+      "text": "I want to put 10 lakh into a fixed deposit for 3 years.",
+      "lines": []
+    },
+    {
+      "id": "hinglish",
+      "group": "edge",
+      "text": "Mujhe ghar lena hai, flat 80 lakh ka hai, 20 lakh apne paas hai.",
+      "lines": [{ "purpose": "home_purchase", "amount": 6000000, "asset_price": 8000000, "own_contribution": 2000000 }]
+    },
+    {
+      "id": "crores",
+      "group": "edge",
+      "text": "We need 1.2 crore of working capital for the factory.",
+      "lines": [{ "purpose": "working_capital", "amount": 12000000 }]
+    },
+    {
+      "id": "named_product",
+      "group": "edge",
+      "text": "Give me an overdraft of 10 lakh, I have to pay my suppliers before the festive season.",
+      "lines": [{ "purpose": "working_capital", "amount": 1000000, "named_product_id": "business_od" }]
+    }
+  ]
+}
