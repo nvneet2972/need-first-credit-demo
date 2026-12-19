@@ -4,7 +4,7 @@ import type { DecideCase } from "@/lib/decide-case";
 import { istTime } from "@/lib/format";
 
 /** The SOP's 7 steps, from the stored records behind this decision. */
-export function StepRail({ fc }: { fc: DecideCase }) {
+export function StepRail({ fc, current = 6, step7 }: { fc: DecideCase; current?: 6 | 7; step7?: string }) {
   const consented = fc.consents.filter((c) => c.consentId !== null).length;
   const conflicts = conflictInsights(fc.insightSheet).length;
   const steps = [
@@ -17,17 +17,27 @@ export function StepRail({ fc }: { fc: DecideCase }) {
       title: "Insights",
       sub: `${fc.insightSheet.insights.length} computed · ${conflicts} conflict${conflicts === 1 ? "" : "s"}`,
     },
-    { n: 6, title: "Match + decide", sub: "this screen" },
-    { n: 7, title: "Explain + offer", sub: "KFS, product consent" },
+    { n: 6, title: "Match + decide", sub: current === 6 ? "this screen" : fc.decision.outcome.replace(/_/g, " ") },
+    { n: 7, title: "Explain + offer", sub: current === 7 ? "this screen" : (step7 ?? "summary, KFS, product consent") },
   ];
+  const line = fc.lineCount > 1 ? `?line=${fc.lineNo}` : "";
+  const href: Record<number, string> = { 6: `/cases/${fc.caseId}/decide${line}`, 7: `/cases/${fc.caseId}/offer${line}` };
   return (
     <nav className="rail" aria-label="SOP steps">
       <ol>
         {steps.map((s) => (
-          <li key={s.n} className={s.n === 6 ? "current" : s.n < 6 ? "done" : "todo"} aria-current={s.n === 6 ? "step" : undefined}>
+          <li key={s.n} className={s.n === current ? "current" : s.n < current ? "done" : "todo"} aria-current={s.n === current ? "step" : undefined}>
             <span className="rail-title">
-              {s.n < 6 ? "✓ " : ""}
-              {s.n} {s.title}
+              {s.n < current ? "✓ " : ""}
+              {href[s.n] && s.n !== current ? (
+                <Link href={href[s.n]!}>
+                  {s.n} {s.title}
+                </Link>
+              ) : (
+                <>
+                  {s.n} {s.title}
+                </>
+              )}
             </span>
             <span className="rail-sub">{s.sub}</span>
           </li>

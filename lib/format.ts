@@ -1,4 +1,4 @@
-import type { Decision, ProductEvaluation } from "@/engine";
+import type { Decision, Insight, ProductEvaluation } from "@/engine";
 
 const inr = new Intl.NumberFormat("en-IN");
 
@@ -76,3 +76,20 @@ export const PRODUCT_NAMES: Record<string, string> = {
   term_loan_machinery: "Term loan (machinery)",
 };
 
+
+/** An insight's value as the screens show it. */
+export function insightValue(i: Insight): string {
+  if (i.value === null) return i.unit === "score" ? "no history" : "—";
+  switch (i.unit) {
+    case "rupees":
+      return rupees(i.value as number);
+    case "ratio":
+      return pct(i.value as number, 1);
+    case "months":
+      return `${i.value} months`;
+    case "flag":
+      return i.value ? "yes" : "no";
+    default:
+      return String(i.value);
+  }
+}

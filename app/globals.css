@@ -889,3 +889,190 @@ details.diff summary {
     text-align: left;
   }
 }
+
+/* ---- Step 7: explain, offer and record ---------------------------------- */
+
+a.button {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+}
+
+.rail-title a {
+  color: inherit;
+}
+
+.summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.summary-head h1 {
+  margin: 0;
+}
+
+.summary h3 {
+  margin-top: 18px;
+}
+
+table.facts,
+table.kfs {
+  width: 100%;
+  margin: 8px 0;
+}
+
+table.facts th,
+table.kfs th {
+  width: 45%;
+  font-weight: 500;
+}
+
+table.kfs caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+.option {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 12px 0;
+  break-inside: avoid;
+}
+
+.option-offer {
+  border: 2px solid var(--pass);
+}
+
+.option h3 {
+  margin-top: 0;
+}
+
+.option h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+
+.consent-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--line-2);
+  border-radius: var(--radius);
+}
+
+.consent-box > p {
+  margin: 0 0 4px;
+}
+
+.answer {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.answer-no {
+  background: var(--data-bg);
+  color: var(--data);
+}
+
+.answer-line {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+}
+
+.answer-line.answer-yes {
+  background: var(--pass-bg);
+  color: var(--pass);
+}
+
+.answer-line.answer-no {
+  background: var(--data-bg);
+  color: var(--data);
+}
+
+.override-form,
+.check-form,
+.override-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.override-form select,
+.override-form textarea,
+.override-review input,
+.check-form input[type="text"],
+.check-form .field input {
+  font: inherit;
+  width: 100%;
+}
+
+.check-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.pending-override {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--refer-bg);
+  border-radius: var(--radius);
+}
+
+.pending-override p {
+  margin: 0 0 6px;
+}
+
+.check {
+  border-top: 1px solid var(--line-2);
+  padding-top: 8px;
+}
+
+/* The customer summary prints as the PDF (D6): browser "Save as PDF". */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+
+  .topbar,
+  .rail,
+  .decide-side,
+  .no-print,
+  .sim-badge,
+  .role-switcher {
+    display: none !important;
+  }
+
+  .decide {
+    display: block;
+    padding: 0;
+    max-width: none;
+  }
+
+  .panel,
+  .option {
+    border-color: #999;
+  }
+
+  .summary-head h1::after {
+    content: " · customer copy";
+    font-weight: 400;
+  }
+}

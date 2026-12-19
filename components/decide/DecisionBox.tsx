@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { DecideCase } from "@/lib/decide-case";
 import { istDate, istTime, OUTCOME_LABEL, rupees } from "@/lib/format";
 
@@ -47,17 +48,14 @@ export function DecisionBox({ fc }: { fc: DecideCase }) {
         </>
       ) : null}
       <div className="actions">
-        <button type="button" disabled aria-describedby="step7-note">
-          Explain to customer →
-        </button>
-        <button type="button" disabled aria-describedby="step7-note">
-          RM override (reason code required)
-        </button>
+        <Link className="button" href={`/cases/${fc.caseId}/offer${fc.lineCount > 1 ? `?line=${fc.lineNo}` : ""}`}>
+          Explain + offer (step 7) →
+        </Link>
       </div>
-      <p className="muted small" id="step7-note">
+      <p className="muted small">
         Decided {istDate(fc.asOf)} {istTime(fc.asOf)} IST under policy {d.policy_version}, decision{" "}
-        <code>{fc.decisionId.slice(0, 8)}</code>. Step 7 (explain, Key Fact Statement, product consent) comes in a later
-        build.
+        <code>{fc.decisionId.slice(0, 8)}</code>. Step 7 shows the customer summary and Key Fact Statement, records product consent,
+        and takes RM overrides with a reason code.
       </p>
     </section>
   );

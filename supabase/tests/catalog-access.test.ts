@@ -26,6 +26,7 @@ describe("access model (CF1, D16)", () => {
   const TABLES = [
     "demo_sessions", "cases", "requirements", "requirement_texts", "need_lines", "kyc_checks", "consents",
     "consent_links", "fetches", "policies", "insight_sheets", "decisions", "audit_events", "baseline_decisions",
+    "overrides", "product_consents", "thirty_day_checks",
   ];
 
   test.each(["anon", "authenticated"] as const)("%s can read no table or view", async (role) => {
