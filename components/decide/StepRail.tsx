@@ -45,6 +45,8 @@ export function StepRail({ fc, current = 6, step7 }: { fc: DecideCase; current?:
       </ol>
       <p className="rail-note">
         <Link href={`/cases/${fc.caseId}`}>Steps 1–5 for this case →</Link>
+        <br />
+        <Link href={`/cases/${fc.caseId}/audit`}>Audit record →</Link>
       </p>
     </nav>
   );

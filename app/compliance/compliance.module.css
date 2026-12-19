@@ -1,0 +1,72 @@
+.headline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.tileLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.tileValue {
+  margin: 6px 0 4px;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tileNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pass {
+  border-color: var(--pass);
+}
+.pass .tileValue {
+  color: var(--pass);
+}
+
+.fail {
+  border-color: var(--fail);
+  background: var(--fail-bg);
+}
+.fail .tileValue {
+  color: var(--fail);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 0 16px;
+  align-items: start;
+}
+
+.definition {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.total th,
+.total td {
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}

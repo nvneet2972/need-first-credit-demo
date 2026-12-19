@@ -3,6 +3,7 @@
  * dev-server reloads. SUPABASE_DB_URL points elsewhere; the default is the
  * local Supabase stack started with `supabase start`.
  */
+import "server-only";
 import { pgClient, type SqlClient } from "./db";
 
 export const LOCAL_DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";

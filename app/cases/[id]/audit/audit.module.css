@@ -1,0 +1,81 @@
+.page {
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 0 20px;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.banner {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.banner p {
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+
+.ok {
+  background: var(--pass-bg);
+  color: var(--pass);
+}
+
+.broken {
+  background: var(--fail-bg);
+  color: var(--fail);
+}
+
+.timeline td,
+.timeline th {
+  font-size: 13px;
+}
+
+.pos {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.hash {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.runRow td,
+.runRow th {
+  background: var(--line-2);
+}
+
+.brokenRow td,
+.brokenRow th {
+  background: var(--fail-bg);
+}
+
+.policies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.policies li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.policies li:last-child {
+  border-bottom: none;
+}

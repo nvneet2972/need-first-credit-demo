@@ -16,6 +16,7 @@ import { humanize, istDate, istTime, rupees } from "@/lib/format";
 import { currentRole, ROLE_LABEL } from "@/lib/server/actor";
 import { getDb } from "@/lib/server/app-db";
 import { loadOfferView, OVERRIDE_REASONS, type OfferOption } from "@/lib/server/offer-view";
+import { requireSession } from "@/lib/server/auth";
 
 const STATUS_TEXT = {
   effective: "in force",
@@ -34,6 +35,7 @@ export default async function OfferPage({
   const { id } = await params;
   const { line: lineParam } = await searchParams;
   await connection();
+  await requireSession();
   const lineNo = lineParam && /^[1-9]$/.test(lineParam) ? Number(lineParam) : 1;
   const view = await loadOfferView(await getDb(), id, lineNo);
   if (!view) notFound();

@@ -28,8 +28,13 @@ function message(e: unknown): string {
 async function run(caseId: unknown, roles: Role[], fn: (ctx: { actor: Awaited<ReturnType<typeof requireRole>>; db: Awaited<ReturnType<typeof getDb>>; caseId: string; sessionId: string }) => Promise<void>): Promise<ActionResult> {
   const id = uuid.safeParse(caseId);
   if (!id.success) return { ok: false, error: "INPUT: unknown case" };
+  let actor: Awaited<ReturnType<typeof requireRole>>;
   try {
-    const actor = await requireRole(...roles);
+    actor = await requireRole(...roles);
+  } catch (e) {
+    return { ok: false, error: message(e) };
+  }
+  try {
     const db = await getDb();
     const session = await currentSession(db);
     const [c] = await db.query<{ demo_session_id: string }>("select demo_session_id from public.cases where id = $1", [id.data]);
@@ -42,6 +47,8 @@ async function run(caseId: unknown, roles: Role[], fn: (ctx: { actor: Awaited<Re
     revalidatePath(`/cases/${id.data}/offer`);
     revalidatePath(`/cases/${id.data}`);
     revalidatePath("/");
+    revalidatePath("/queue");
+    revalidatePath("/compliance");
   }
 }
 

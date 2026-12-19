@@ -80,8 +80,27 @@ h3 {
 
 .brand {
   font-weight: 700;
+  white-space: nowrap;
   color: var(--ink);
   text-decoration: none;
+}
+
+.topnav {
+  display: flex;
+  gap: 16px;
+  margin-right: auto;
+  font-size: 13px;
+}
+
+.topnav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topnav a:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .topbar-meta {
@@ -595,7 +614,8 @@ tr.conflict {
 
 textarea,
 select,
-.field input {
+.field input,
+.signin-form input {
   font: inherit;
   padding: 6px 8px;
   border: 1px solid var(--line);
@@ -807,6 +827,40 @@ select:focus-visible {
 
 .stage-6 {
   color: var(--pass);
+}
+
+.signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent, #1d4ed8);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.signin {
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 0 16px;
+}
+
+.signin-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.signin-form label {
+  display: grid;
+  gap: 4px;
 }
 
 .role-switcher {
@@ -1052,6 +1106,7 @@ table.kfs caption {
   }
 
   .topbar,
+  .topnav,
   .rail,
   .decide-side,
   .no-print,

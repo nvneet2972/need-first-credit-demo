@@ -559,7 +559,7 @@ export function decide(args: {
 }
 
 const REFER_CODES = new Set(["INCOME_CONFLICT", "SCORE_LOW", "SCORE_REFER_BAND", "DELINQUENCY", "AGE_REFER", "TURNOVER_GAP", "UNDISCLOSED_CHARGE"]);
-const NOTE_CODES = new Set(["TENURE", "FOIR_LIMIT", "DSCR_LIMIT", "COLLATERAL_LIMIT", "NO_HISTORY", "DSCR_AT_OFFER", "FOIR_AFTER"]);
+export const NOTE_CODES: ReadonlySet<string> = new Set(["TENURE", "FOIR_LIMIT", "DSCR_LIMIT", "COLLATERAL_LIMIT", "NO_HISTORY", "DSCR_AT_OFFER", "FOIR_AFTER"]);
 const isReferCode = (c: string) => REFER_CODES.has(c);
 const isNoteCode = (c: string) => NOTE_CODES.has(c);
 

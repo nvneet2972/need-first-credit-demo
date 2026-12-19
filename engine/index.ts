@@ -22,6 +22,8 @@ export * from "./types";
 export { SOURCES, CONSENTED_SOURCES, SOURCE_LABELS, type Source } from "./sources";
 export { PRODUCT_IDS, PURPOSES, CUSTOMER_TYPES, COLLATERAL_TYPES, type ProductId, type Purpose, type CustomerType } from "./products";
 export { parsePolicy, THRESHOLD_IDS, type Policy, type ProductSpec, type ThresholdId } from "./policy";
+/** Reason codes the engine stores as working notes, not as reasons for a status. */
+export { NOTE_CODES } from "./internal/evaluate";
 
 /**
  * At lock: the candidate products and the data sources they need.

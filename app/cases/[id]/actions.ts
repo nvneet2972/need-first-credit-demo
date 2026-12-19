@@ -50,8 +50,15 @@ async function lineOfCase(db: SqlClient, caseId: string, needLineId: string) {
 }
 
 async function run(caseId: string, fn: (ctx: Awaited<ReturnType<typeof caseContext>>) => Promise<void>): Promise<ActionResult> {
+  // Refused callers (no session, wrong role, other run) return before any page is refreshed.
+  let ctx: Awaited<ReturnType<typeof caseContext>>;
   try {
-    await fn(await caseContext(caseId));
+    ctx = await caseContext(caseId);
+  } catch (e) {
+    return { ok: false, error: message(e) };
+  }
+  try {
+    await fn(ctx);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: message(e) };
@@ -68,8 +75,14 @@ export type ProposeResult =
 
 /** Asks the AI for need lines. Never saves; logs the outcome (not the words) on the audit chain. */
 export async function proposeIntake(caseId: string, verbatim: string): Promise<ProposeResult> {
+  let ctx: Awaited<ReturnType<typeof caseContext>>;
   try {
-    const { actor, db } = await caseContext(caseId);
+    ctx = await caseContext(caseId);
+  } catch (e) {
+    return { ok: false, reason: "error", error: message(e) };
+  }
+  try {
+    const { actor, db } = ctx;
     const r = await proposeNeedLines(verbatim);
     await callRpc(db, "record_intake_event", {
       ...actor,
@@ -215,8 +228,14 @@ export async function fetchData(caseId: string, needLineId: string, source: stri
  * the refusal land on the audit chain (order_violation_refused).
  */
 export async function tryFetchNow(caseId: string, needLineId: string, source: string): Promise<ActionResult & { fetched?: boolean }> {
+  let ctx: Awaited<ReturnType<typeof caseContext>>;
   try {
-    const { actor, db } = await caseContext(caseId);
+    ctx = await caseContext(caseId);
+  } catch (e) {
+    return { ok: false, error: message(e) };
+  }
+  try {
+    const { actor, db } = ctx;
     const line = await lineOfCase(db, caseId, needLineId);
     const s = anySource.parse(source);
     const r = await fetchSource(db, actor, line, s, await newestConsent(db, line, s));

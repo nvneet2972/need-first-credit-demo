@@ -4,9 +4,17 @@ out/
 coverage/
 .env
 .env*.local
+.env.development
+.env.production
+.env.test
 .vercel/
 *.tsbuildinfo
 next-env.d.ts
 .gstack/
 supabase/.temp/
 supabase/.branches
+
+# Playwright
+e2e/.results/
+playwright-report/
+e2e/.auth/

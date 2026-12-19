@@ -26,8 +26,13 @@ export async function rerunWhatIf(raw: unknown): Promise<WhatIfResult> {
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid what-if input" };
   const { caseId, needLineId, overrides } = parsed.data;
+  let actor: Awaited<ReturnType<typeof requireRole>>;
   try {
-    const actor = await requireRole("rm", "credit_officer");
+    actor = await requireRole("rm", "credit_officer");
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  try {
     const db = await getDb();
     const session = await currentSession(db);
     const [c] = await db.query<{ demo_session_id: string }>("select demo_session_id from public.cases where id = $1", [caseId]);

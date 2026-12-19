@@ -14,6 +14,7 @@ import { humanize } from "@/lib/format";
 import { currentRole, ROLE_LABEL } from "@/lib/server/actor";
 import { getDb } from "@/lib/server/app-db";
 import { loadDecideView } from "@/lib/server/decide-view";
+import { requireSession } from "@/lib/server/auth";
 
 export default async function DecidePage({
   params,
@@ -25,6 +26,7 @@ export default async function DecidePage({
   const { id } = await params;
   const { line } = await searchParams;
   await connection();
+  await requireSession();
   const lineNo = line && /^[1-9]$/.test(line) ? Number(line) : 1;
   const view = await loadDecideView(await getDb(), id, lineNo);
   if (!view) notFound();

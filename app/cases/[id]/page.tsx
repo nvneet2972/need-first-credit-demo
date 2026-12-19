@@ -12,6 +12,7 @@ import { getDb } from "@/lib/server/app-db";
 import { consentNotice } from "@/lib/server/case-flow";
 import { latestConsentBySource, loadCaseView, type CaseView, type LineView } from "@/lib/server/case-view";
 import { buildPersonas, isPersonaId } from "@/sim/personas";
+import { requireSession } from "@/lib/server/auth";
 
 /** A number "registered with the source", masked; the RM never sees or types it (SOP §5). */
 function maskedMobile(caseId: string, source: string) {
@@ -126,6 +127,7 @@ function ConsentCard({ v, l, source, canAct }: { v: CaseView; l: LineView; sourc
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connection();
+  await requireSession();
   const db = await getDb();
   const v = await loadCaseView(db, id);
   if (!v) notFound();
@@ -184,7 +186,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
       <main className="case-main">
         <p className="crumbs">
-          <Link href="/">Cases</Link> / {persona?.title ?? humanize(v.customer_type)}
+          <Link href="/">Cases</Link> / {persona?.title ?? humanize(v.customer_type)} ·{" "}
+          <Link href={`/cases/${v.id}/audit`}>Audit record</Link>
         </p>
         <p className="banner-sim" role="note">
           Synthetic data only. Never enter a real customer&apos;s name, PAN, Aadhaar, phone number or words.

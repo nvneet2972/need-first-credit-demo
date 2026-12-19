@@ -5,6 +5,7 @@ import { humanize, istTime, OUTCOME_LABEL, PRODUCT_NAMES, rupees } from "@/lib/f
 import { getDb } from "@/lib/server/app-db";
 import { currentSession, listCases, STAGE_LABEL, type CaseListItem, type SessionRow } from "@/lib/server/case-view";
 import { buildPersonas, isPersonaId } from "@/sim/personas";
+import { requireSession } from "@/lib/server/auth";
 
 async function load(): Promise<{ session: SessionRow | null; cases: CaseListItem[] } | { error: string }> {
   try {
@@ -18,6 +19,7 @@ async function load(): Promise<{ session: SessionRow | null; cases: CaseListItem
 
 export default async function CaseList() {
   await connection();
+  await requireSession();
   const data = await load();
 
   if ("error" in data) {
