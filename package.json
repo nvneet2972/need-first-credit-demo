@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:engine": "vitest run engine"
+    "test:engine": "vitest run engine",
+    "test:db": "vitest run supabase"
   },
   "dependencies": {
     "next": "^16.5.3",
@@ -19,11 +20,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "pg": "^8.23.1",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
