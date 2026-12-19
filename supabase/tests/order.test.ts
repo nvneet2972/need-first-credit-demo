@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { failure, openTestDb, rpc, RM, type TestDb } from "./db";
-import { draft, fetchSource, grant, lock, needLineOf, openCase, persona, registerBaseline, runPersona, startSession } from "./flow";
+import { ADAPTERS } from "@/sim/adapters";
+import { draft, fetchSource, grant, lock, needLineOf, openCase, persona, recordFetchDirect, registerBaseline, runPersona, startSession } from "./flow";
 
 let db: TestDb;
 let session: string;
@@ -31,6 +32,39 @@ describe("the SOP's order, enforced by the database", () => {
     );
     expect(events).toHaveLength(1);
     expect(events[0]!.payload.source).toBe("bureau");
+  });
+
+  test("a refused fetch never reaches the source", async () => {
+    const { p, req, line } = await draftedCase();
+    const spy = vi.spyOn(ADAPTERS, "bureau");
+    try {
+      expect((await fetchSource(db, RM, line.id, "bureau", null, p)).ok).toBe(false); // before lock
+      await lock(db, RM, req, p);
+      expect((await fetchSource(db, RM, line.id, "bureau", null, p)).ok).toBe(false); // no consent
+      expect(spy).not.toHaveBeenCalled();
+      const consent = await grant(db, RM, line.id, "bureau");
+      expect((await fetchSource(db, RM, line.id, "bureau", consent, p)).ok).toBe(true);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("the insert re-checks the order even if the app skips authorisation", async () => {
+    const { p, caseId, req } = await draftedCase();
+    await lock(db, RM, req, p);
+    const line = await needLineOf(db, req);
+    const r = await recordFetchDirect(db, RM, line.id, "bureau", null, p);
+    expect(r.error).toMatch(/^ORDER_VIOLATION: no consent given for bureau/);
+    const events = await db.query("select 1 from public.audit_events where case_id = $1 and event_type = 'order_violation_refused'", [caseId]);
+    expect(events).toHaveLength(1);
+  });
+
+  test("authorise_fetch is the service role's only, like every write", async () => {
+    const { line } = await draftedCase();
+    const args = { ...RM, p_need_line: line.id, p_source: "bureau", p_consent: null };
+    expect(await failure(rpc(db, "authorise_fetch", args, "anon"))).toMatch(/permission denied/);
+    expect(await failure(db.query("select public._fetch_refusal($1, 'bureau', null)", [line.id]))).toMatch(/permission denied/);
   });
 
   test("a consent asked before lock is refused", async () => {

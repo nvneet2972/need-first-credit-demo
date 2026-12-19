@@ -10,6 +10,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { callRpc, type Actor } from "@/lib/server/db";
 
 export type Role = "service_role" | "anon" | "authenticated" | "postgres";
 export type Row = Record<string, unknown>;
@@ -84,23 +85,9 @@ export async function openTestDb(): Promise<TestDb> {
   };
 }
 
-/** Encode a JS value as an untyped parameter; Postgres casts it to the function's type. */
-function encode(v: unknown): unknown {
-  if (v === null || v === undefined) return null;
-  if (v instanceof Date) return v.toISOString();
-  if (Array.isArray(v) && v.every((x) => x === null || typeof x !== "object")) {
-    return `{${v.map((x) => (x === null ? "NULL" : `"${String(x).replace(/["\\]/g, "\\$&")}"`)).join(",")}}`;
-  }
-  if (typeof v === "object") return JSON.stringify(v);
-  return String(v);
-}
-
-/** Call public.<fn>(p_name => …) as the service role, the way the app's RPCs will. */
+/** Call public.<fn>(p_name => …) through the app's own helper, as the given role. */
 export async function rpc<T = unknown>(db: TestDb, fn: string, args: Record<string, unknown>, role: Role = "service_role") {
-  const keys = Object.keys(args);
-  const sql = `select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as result`;
-  const rows = await db.query<{ result: T }>(sql, keys.map((k) => encode(args[k])), role);
-  return rows[0]!.result;
+  return callRpc<T>({ query: (sql, params) => db.query(sql, params, role) }, fn, args);
 }
 
 /** The error message a call fails with, or null if it succeeds. */
@@ -113,5 +100,5 @@ export async function failure(p: Promise<unknown>): Promise<string | null> {
   }
 }
 
-export const RM = { p_actor: "11111111-1111-4111-8111-111111111111", p_role: "rm" } as const;
-export const SEEDER = { p_actor: "system:seeder", p_role: "seeder" } as const;
+export const RM: Actor = { p_actor: "11111111-1111-4111-8111-111111111111", p_role: "rm" };
+export { SEEDER } from "@/lib/server/db";

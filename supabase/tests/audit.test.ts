@@ -28,6 +28,7 @@ describe("hash-chained audit (D15, D19, D26, CF3, CF5)", () => {
       "verbatim_text_stored",
       "need_line_recorded",
       "requirement_locked",
+      "kyc_checked",
       "consent_granted",
       "data_fetched",
       "consent_granted",

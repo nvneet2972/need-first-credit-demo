@@ -18,13 +18,11 @@ import {
   type Source,
   type ThresholdId,
 } from "@/engine";
-import { buildPersonas, PERSONA_IDS, type Persona, type PersonaId } from "@/sim/personas";
+import { buildPersonas, isPersonaId, type Persona, type PersonaId } from "@/sim/personas";
 
 export const BASELINE: Policy = parsePolicy(policyDoc);
 
-export function isPersonaId(x: string): x is PersonaId {
-  return (PERSONA_IDS as readonly string[]).includes(x);
-}
+export { isPersonaId };
 
 /** The demo session starts at 09:00 IST today; every persona date hangs off it. */
 export function sessionStartFor(now: Date): string {

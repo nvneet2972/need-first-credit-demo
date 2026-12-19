@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:engine": "vitest run engine",
-    "test:db": "vitest run supabase"
+    "test:db": "vitest run supabase",
+    "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "next": "^16.5.3",
@@ -28,6 +29,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "pg": "^8.23.1",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

@@ -8,6 +8,10 @@ import type { CustomerProfile, FetchInput, NeedLineDraft, Payloads, Source } fro
 export const PERSONA_IDS = ["p1_salaried_car", "p2_salaried_home", "p3_professional_lap", "p4_trader_wc", "p5_maker_machine", "p6_fd_defaulter"] as const;
 export type PersonaId = (typeof PERSONA_IDS)[number];
 
+export function isPersonaId(x: string): x is PersonaId {
+  return (PERSONA_IDS as readonly string[]).includes(x);
+}
+
 export type Persona = {
   id: PersonaId;
   title: string;

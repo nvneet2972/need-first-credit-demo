@@ -1,22 +1,24 @@
 /**
- * Drives a persona through the database the way the app's server actions
- * will: open case → draft → lock (engine-derived candidates) → consent per
- * source → fetch → evaluate with the engine → record the evaluation.
+ * Test helpers over the app's own case flow (lib/server/case-flow.ts), so
+ * the database tests exercise the same code the seeder and screens use.
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { deriveCandidates, evaluateCase, parsePolicy, type Decision, type NeedLineDraft } from "@/engine";
+import type { NeedLineDraft, Source } from "@/engine";
+import type { Actor } from "@/lib/server/db";
+import * as flow from "@/lib/server/case-flow";
+import { baselinePolicyFile } from "@/lib/server/policy";
 import { buildPersonas, type Persona, type PersonaId } from "@/sim/personas";
 import { rpc, type TestDb } from "./db";
 
-type Actor = { p_actor: string; p_role: string };
+const BASELINE = baselinePolicyFile();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const POLICY_V1 = BASELINE.document as any;
+export const POLICY_V1_HASH = BASELINE.contentHash;
+export { createHash };
 
-const POLICY_FILE = path.join(process.cwd(), "policy", "policy.v1.json");
-export const POLICY_V1_BYTES = readFileSync(POLICY_FILE);
-export const POLICY_V1 = JSON.parse(POLICY_V1_BYTES.toString("utf8"));
-export const POLICY_V1_HASH = createHash("sha256").update(POLICY_V1_BYTES).digest("hex");
+export type NeedLineRow = flow.NeedLineRow & { candidate_products: string[]; required_sources: string[] };
 
+/** Register the baseline as the seeder does; returns the policy row id. */
 export async function registerBaseline(db: TestDb) {
   return rpc<string>(db, "register_baseline_policy", {
     p_actor: "system:seeder",
@@ -33,18 +35,17 @@ export function persona(id: PersonaId): Persona {
 }
 
 export async function startSession(db: TestDb, actor: Actor, label = "test run") {
-  return rpc<string>(db, "start_demo_session", { ...actor, p_label: label });
+  return flow.startDemoSession(db, actor, label);
 }
 
 export async function openCase(db: TestDb, actor: Actor, session: string, p: Persona) {
-  return rpc<string>(db, "open_case", {
-    ...actor,
-    p_session: session,
-    p_persona_template: p.id,
-    p_customer_type: p.profile.customer_type,
-    p_date_of_birth: p.profile.date_of_birth,
-    p_declared_monthly_income: p.profile.declared.monthly_income,
-    p_declared_annual_turnover: p.profile.declared.annual_turnover,
+  return flow.openCase(db, actor, {
+    session,
+    personaTemplate: p.id,
+    customerType: p.profile.customer_type,
+    dateOfBirth: p.profile.date_of_birth,
+    declaredMonthlyIncome: p.profile.declared.monthly_income,
+    declaredAnnualTurnover: p.profile.declared.annual_turnover,
   });
 }
 
@@ -56,66 +57,30 @@ export function needLinePayload(nl: NeedLineDraft) {
 }
 
 export async function draft(db: TestDb, actor: Actor, caseId: string, p: Persona, lines: NeedLineDraft[] = [p.needLine]) {
-  return rpc<string>(db, "draft_requirement", {
-    ...actor,
-    p_case: caseId,
-    p_verbatim: p.says,
-    p_channel: "branch",
-    p_ai_model: null,
-    p_ai_prompt_version: null,
-    p_need_lines: lines.map(needLinePayload),
-  });
+  return flow.draftRequirement(db, actor, { caseId, verbatim: p.says, needLines: lines });
 }
 
-export async function lock(db: TestDb, actor: Actor, requirementRow: string, p: Persona, lines: NeedLineDraft[] = [p.needLine]) {
-  const derivations = lines.map((nl, i) => {
-    const c = deriveCandidates(nl, p.profile.customer_type, POLICY_V1);
-    return { line_no: i + 1, candidate_products: c.candidates, required_sources: c.requiredSources };
-  });
-  return rpc<{ consents_carried_forward: number }>(db, "lock_requirement", {
-    ...actor,
-    p_requirement_row: requirementRow,
-    p_derivations: derivations,
-  });
+/** Lock with engine-derived candidates; the lines are read back from the database. */
+export async function lock(db: TestDb, actor: Actor, requirementRow: string, _p?: Persona, _lines?: NeedLineDraft[]) {
+  return flow.lockRequirement(db, actor, requirementRow);
 }
-
-export type NeedLineRow = {
-  id: string;
-  requirement_row_id: string;
-  case_id: string;
-  line_no: number;
-  purpose: string;
-  named_product: string | null;
-  named_product_id: string | null;
-  amount: number | string;
-  tenure_months: number | null;
-  asset_price: number | string | null;
-  own_contribution: number | string | null;
-  collateral: NeedLineDraft["collateral"];
-  candidate_products: string[];
-  required_sources: string[];
-};
 
 export async function needLineOf(db: TestDb, requirementRow: string, lineNo = 1) {
-  const rows = await db.query<NeedLineRow>("select * from public.need_lines where requirement_row_id = $1 and line_no = $2", [
-    requirementRow,
-    lineNo,
-  ]);
-  return rows[0]!;
+  const rows = await flow.needLinesOf(db, requirementRow);
+  return rows.find((r) => r.line_no === lineNo)! as NeedLineRow;
 }
 
-const NOTICE = {
-  what: "Synthetic data for the demo",
-  why: "To evaluate the locked borrowing need",
-  retention: "Kept for the demo session only",
-  withdraw: "Ask the RM at any time",
-};
-
-export async function grant(db: TestDb, actor: Actor, needLine: string, source: string) {
-  return rpc<string>(db, "grant_consent", { ...actor, p_need_line: needLine, p_source: source, p_notice: NOTICE, p_valid_days: 30 });
+export async function grant(db: TestDb, actor: Actor, needLine: string, source: Source) {
+  return flow.grantConsent(db, actor, needLine, source);
 }
 
-export async function fetchSource(db: TestDb, actor: Actor, needLine: string, source: string, consent: string | null, p: Persona) {
+/** The app's fetch: authorised by the database before the mock source is called. */
+export async function fetchSource(db: TestDb, actor: Actor, needLine: string, source: Source, consent: string | null, _p?: Persona) {
+  return (await flow.fetchSource(db, actor, needLine, source, consent)) as { ok: boolean; fetchId?: string; error?: string };
+}
+
+/** record_fetch called directly, bypassing authorise_fetch: the insert trigger is the second line of defence. */
+export async function recordFetchDirect(db: TestDb, actor: Actor, needLine: string, source: Source, consent: string | null, p: Persona) {
   const f = p.fetches.find((x) => x.source === source);
   if (!f) throw new Error(`persona ${p.id} has no ${source} data`);
   return rpc<{ ok: boolean; fetch_id?: string; error?: string }>(db, "record_fetch", {
@@ -127,77 +92,18 @@ export async function fetchSource(db: TestDb, actor: Actor, needLine: string, so
   });
 }
 
-/** Consent (where needed) and fetch every required source; returns consent ids by source. */
-export async function consentAndFetchAll(db: TestDb, actor: Actor, line: NeedLineRow, p: Persona, reuse: Record<string, string> = {}) {
-  const consents: Record<string, string> = {};
-  for (const source of line.required_sources) {
-    const consent = source === "bank_internal" ? null : (reuse[source] ?? (await grant(db, actor, line.id, source)));
-    if (consent) consents[source] = consent;
-    const r = await fetchSource(db, actor, line.id, source, consent, p);
-    if (!r.ok) throw new Error(r.error);
-  }
-  return consents;
+export async function consentAndFetchAll(db: TestDb, actor: Actor, line: NeedLineRow, _p?: Persona, reuse: Partial<Record<Source, string>> = {}) {
+  return flow.consentAndFetchAll(db, actor, line.id, reuse);
 }
 
-const num = (x: number | string | null) => (x === null ? null : Number(x));
-
-export function engineNeedLine(row: NeedLineRow) {
-  return {
-    id: row.id,
-    need_type: "borrow" as const,
-    purpose: row.purpose,
-    named_product: row.named_product,
-    named_product_id: row.named_product_id,
-    amount: Number(row.amount),
-    tenure_months: row.tenure_months,
-    asset_price: num(row.asset_price),
-    own_contribution: num(row.own_contribution),
-    collateral: row.collateral,
-    candidate_products: row.candidate_products,
-    required_sources: row.required_sources,
-  };
-}
-
-/** Evaluate with the engine from what the database holds, and record it. */
 export async function evaluate(
   db: TestDb,
   actor: Actor,
   line: NeedLineRow,
-  p: Persona,
+  _p?: Persona,
   opts: { policyVersion?: string; rerunOf?: string | null } = {},
 ) {
-  const version = opts.policyVersion ?? POLICY_V1.version;
-  const [policyRow] = await db.query<{ document: unknown }>("select document from public.policies where version = $1", [version]);
-  const policy = parsePolicy(policyRow!.document);
-  const fetches = await db.query<{ id: string; source: string; fetched_at: Date | string; payload: unknown }>(
-    "select id, source, fetched_at, payload from public.fetches where need_line_id = $1 order by fetched_at",
-    [line.id],
-  );
-  const asOf = new Date(Date.now() + 1000).toISOString();
-  const { insightSheet, decision } = evaluateCase({
-    needLine: engineNeedLine(line) as never,
-    customerProfile: p.profile,
-    fetches: fetches.map((f) => ({
-      id: f.id,
-      source: f.source as never,
-      fetched_at: new Date(f.fetched_at).toISOString(),
-      payload: f.payload,
-    })),
-    policy,
-    asOf,
-  });
-  const ids = await rpc<{ insight_sheet_id: string; decision_id: string }>(db, "record_evaluation", {
-    ...actor,
-    p_need_line: line.id,
-    p_policy_version: policy.version,
-    p_engine_version: "test",
-    p_as_of: asOf,
-    p_insight_sheet: insightSheet,
-    p_fetch_ids: fetches.map((f) => f.id),
-    p_decision: decision,
-    p_rerun_of: opts.rerunOf ?? null,
-  });
-  return { decision: decision as Decision, ...ids };
+  return flow.evaluateNeedLine(db, actor, line.id, { ...opts, engineVersion: "test" });
 }
 
 /** A persona from open case to recorded baseline decision. */
@@ -205,9 +111,10 @@ export async function runPersona(db: TestDb, actor: Actor, session: string, id: 
   const p = persona(id);
   const caseId = await openCase(db, actor, session, p);
   const req = await draft(db, actor, caseId, p);
-  await lock(db, actor, req, p);
+  await lock(db, actor, req);
+  await flow.recordKyc(db, actor, caseId, p.profile.kyc_passed);
   const line = await needLineOf(db, req);
-  const consents = await consentAndFetchAll(db, actor, line, p);
-  const evaluation = await evaluate(db, actor, line, p);
+  const consents = await consentAndFetchAll(db, actor, line);
+  const evaluation = await evaluate(db, actor, line);
   return { p, caseId, req, line, consents, ...evaluation };
 }
