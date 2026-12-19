@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RoleSwitcher } from "@/components/DemoControls";
-import { BASELINE } from "@/lib/fixture-case";
+import { BASELINE } from "@/lib/baseline";
 import { currentRole, ROLE_LABEL, ROLES } from "@/lib/server/actor";
 import "./globals.css";
 

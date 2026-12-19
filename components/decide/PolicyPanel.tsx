@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { rerunWhatIf, type WhatIfResult } from "@/app/cases/[id]/decide/actions";
+import { rerunWhatIf } from "@/app/cases/[id]/decide/actions";
+import type { WhatIfDiff } from "@/lib/decide-case";
 
 export type PanelThreshold = { id: string; label: string; value: number; version: number; kind: "pct" | "score" | "number" };
 
@@ -9,19 +10,25 @@ const toDisplay = (t: PanelThreshold, v: number) => (t.kind === "pct" ? Math.rou
 const fromDisplay = (t: PanelThreshold, v: number) => (t.kind === "pct" ? Math.round(v * 10) / 1000 : v);
 
 export function PolicyPanel({
-  personaId,
-  sessionStart,
+  caseId,
+  needLineId,
   policyVersion,
   thresholds,
+  whatIfs,
+  canRun,
+  roleNote,
 }: {
-  personaId: string;
-  sessionStart: string;
+  caseId: string;
+  needLineId: string;
   policyVersion: string;
   thresholds: PanelThreshold[];
+  whatIfs: WhatIfDiff[];
+  canRun: boolean;
+  roleNote: string | null;
 }) {
   const initial = Object.fromEntries(thresholds.map((t) => [t.id, String(toDisplay(t, t.value))]));
   const [values, setValues] = useState<Record<string, string>>(initial);
-  const [result, setResult] = useState<WhatIfResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const overrides: Record<string, number> = {};
@@ -42,7 +49,11 @@ export function PolicyPanel({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          start(async () => setResult(await rerunWhatIf({ personaId, sessionStart, overrides })));
+          start(async () => {
+            setError(null);
+            const r = await rerunWhatIf({ caseId, needLineId, overrides });
+            if (!r.ok) setError(r.error);
+          });
         }}
       >
         {thresholds.map((t) => (
@@ -57,6 +68,7 @@ export function PolicyPanel({
                 aria-label={`${t.label} (${t.id})${t.kind === "pct" ? ", percent" : ""}`}
                 step={t.kind === "pct" ? 1 : t.kind === "score" ? 5 : 0.05}
                 value={values[t.id] ?? ""}
+                disabled={!canRun}
                 onChange={(e) => setValues((s) => ({ ...s, [t.id]: e.target.value }))}
               />
               {t.kind === "pct" ? "%" : ""}
@@ -64,7 +76,7 @@ export function PolicyPanel({
           </label>
         ))}
         <div className="actions">
-          <button type="submit" disabled={!dirty || pending}>
+          <button type="submit" disabled={!canRun || !dirty || pending}>
             {pending ? "Re-running…" : "Re-run as what-if"}
           </button>
           <button
@@ -73,41 +85,50 @@ export function PolicyPanel({
             disabled={pending}
             onClick={() => {
               setValues(initial);
-              setResult(null);
+              setError(null);
             }}
           >
             Reset to {policyVersion}
           </button>
         </div>
+        {roleNote ? <p className="muted small">{roleNote}</p> : null}
       </form>
       <div aria-live="polite">
-        {result && !result.ok ? <p className="error">{result.error}</p> : null}
-        {result && result.ok ? (
-          <div className="diff">
-            <h3>What-if {result.policyVersion}</h3>
-            <ul className="reasons">
-              {result.changed.map((c) => (
-                <li key={c.id}>
-                  {c.id}: {fmt(c.id, c.from)} → {fmt(c.id, c.to)} (v{c.version})
-                </li>
-              ))}
-            </ul>
-            <ul className="diff-rows">
-              {result.rows.map((r) => (
-                <li key={r.product}>
-                  <strong>{r.product}:</strong> {r.before} → {r.after}
-                  {r.note ? <span className="muted"> ({r.note})</span> : null}
-                </li>
-              ))}
-            </ul>
-            <p className="small">
-              Outcome: {result.outcome.before} → {result.outcome.after}
-            </p>
+        {error ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {whatIfs.length > 0 ? (
+          <>
+            <h3>Saved what-ifs ({whatIfs.length})</h3>
             <p className="muted small">
-              Not saved in this build. With the database, the what-if is stored as its own policy version and the
-              baseline decision stays unchanged in the audit log.
+              Each is its own policy version with a re-run decision linked to the baseline one. The baseline decision above
+              is unchanged; Step 7 and metrics read baseline decisions only.
             </p>
-          </div>
+            {whatIfs.map((w, i) => (
+              <details key={w.decisionId} className="diff" open={i === 0}>
+                <summary>
+                  {w.policyVersion} · {w.outcome.before} → {w.outcome.after}
+                </summary>
+                <ul className="reasons">
+                  {w.changed.map((c) => (
+                    <li key={c.id}>
+                      {c.id}: {fmt(c.id, c.from)} → {fmt(c.id, c.to)} (v{c.version})
+                    </li>
+                  ))}
+                </ul>
+                <ul className="diff-rows">
+                  {w.rows.map((r) => (
+                    <li key={r.product}>
+                      <strong>{r.product}:</strong> {r.before} → {r.after}
+                      {r.note ? <span className="muted"> ({r.note})</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </>
         ) : null}
       </div>
     </section>

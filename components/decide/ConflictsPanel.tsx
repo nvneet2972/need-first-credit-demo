@@ -1,6 +1,7 @@
-import { conflictInsights, type FixtureCase } from "@/lib/fixture-case";
+import { conflictInsights } from "@/lib/baseline";
+import type { DecideCase } from "@/lib/decide-case";
 
-export function ConflictsPanel({ fc }: { fc: FixtureCase }) {
+export function ConflictsPanel({ fc }: { fc: DecideCase }) {
   const items = conflictInsights(fc.insightSheet);
   return (
     <section className="panel" aria-labelledby="conflicts-h">

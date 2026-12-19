@@ -95,11 +95,9 @@ export default async function CaseList() {
                                       {PRODUCT_NAMES[l.offered_product] ?? l.offered_product} {rupees(l.offered_amount)}
                                     </span>
                                   ) : null}
-                                  {p ? (
-                                    <Link className="cell-sub" href={`/cases/${p.id}/decide`}>
-                                      Step 6 view →
-                                    </Link>
-                                  ) : null}
+                                  <Link className="cell-sub" href={`/cases/${c.id}/decide?line=${l.line_no}`}>
+                                    Step 6 →
+                                  </Link>
                                 </span>
                               ) : null,
                             )

@@ -1,12 +1,12 @@
-import type { FixtureCase } from "@/lib/fixture-case";
-import { OUTCOME_LABEL, rupees } from "@/lib/format";
+import type { DecideCase } from "@/lib/decide-case";
+import { istDate, istTime, OUTCOME_LABEL, rupees } from "@/lib/format";
 
 const TAG_TEXT: Record<string, string> = {
   margin_from_own_funds: "Margin from own funds: the loan covers part of the price; the customer pays the rest",
   purpose_not_fully_funded: "Purpose not fully funded at this amount",
 };
 
-export function DecisionBox({ fc }: { fc: FixtureCase }) {
+export function DecisionBox({ fc }: { fc: DecideCase }) {
   const d = fc.decision;
   const o = d.offered;
   const productName = o ? fc.policy.products.find((p) => p.id === o.product_id)?.name : null;
@@ -55,8 +55,9 @@ export function DecisionBox({ fc }: { fc: FixtureCase }) {
         </button>
       </div>
       <p className="muted small" id="step7-note">
-        Decided {fc.asOf.slice(0, 10)} {fc.asOf.slice(11, 16)} under policy {d.policy_version}. Step 7 (explain,
-        Key Fact Statement, product consent) comes in a later build.
+        Decided {istDate(fc.asOf)} {istTime(fc.asOf)} IST under policy {d.policy_version}, decision{" "}
+        <code>{fc.decisionId.slice(0, 8)}</code>. Step 7 (explain, Key Fact Statement, product consent) comes in a later
+        build.
       </p>
     </section>
   );

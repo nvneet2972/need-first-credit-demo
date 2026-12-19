@@ -154,7 +154,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     { n: 3, title: "Consent + OTP", state: s34, sub: `${v.lines.flatMap((l) => l.consents).filter((c) => c.status === "active").length} active` },
     { n: 4, title: "Fetch data", state: s34, sub: `${v.lines.reduce((n, l) => n + linesFetched(l), 0)} of ${v.lines.reduce((n, l) => n + (l.row.required_sources ?? []).length, 0)} sources` },
     { n: 5, title: "Insights", state: s5, sub: allSheets ? "computed" : "—" },
-    { n: 6, title: "Match + decide", state: "todo" as StepState, sub: "next screen" },
+    { n: 6, title: "Match + decide", state: (allSheets ? "current" : "todo") as StepState, sub: allSheets ? "decided: open" : "—", href: allSheets ? `/cases/${v.id}/decide` : undefined },
   ];
 
   return (
@@ -165,7 +165,15 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             <li key={s.n} className={s.state} aria-current={s.state === "current" ? "step" : undefined}>
               <span className="rail-title">
                 {s.state === "done" ? "✓ " : ""}
-                {s.n} {s.title}
+                {"href" in s && s.href ? (
+                  <Link href={s.href}>
+                    {s.n} {s.title} →
+                  </Link>
+                ) : (
+                  <>
+                    {s.n} {s.title}
+                  </>
+                )}
               </span>
               <span className="rail-sub">{s.sub}</span>
             </li>
@@ -289,10 +297,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               </div>
             );
           })}
-          {allSheets && persona ? (
+          {v.lines.some((l) => l.sheet) ? (
             <p>
-              <Link href={`/cases/${persona.id}/decide`}>Go to step 6: match + decide →</Link>{" "}
-              <span className="muted">(step 6 still reads the persona&apos;s fixture data; it moves onto this record in the next build step)</span>
+              <Link href={`/cases/${v.id}/decide`}>Go to step 6: match + decide →</Link>
             </p>
           ) : null}
         </Step>

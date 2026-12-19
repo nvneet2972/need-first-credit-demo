@@ -1,6 +1,6 @@
 import type { GateReason } from "@/engine";
-import type { FixtureCase } from "@/lib/fixture-case";
-import { hhmm, rupees } from "@/lib/format";
+import type { DecideCase } from "@/lib/decide-case";
+import { istTime, rupees } from "@/lib/format";
 import { RuleChip } from "./StatusChip";
 
 function ruleRefs(reasons: GateReason[]) {
@@ -9,7 +9,7 @@ function ruleRefs(reasons: GateReason[]) {
   return [...seen.entries()];
 }
 
-export function WhyChain({ fc }: { fc: FixtureCase }) {
+export function WhyChain({ fc }: { fc: DecideCase }) {
   const d = fc.decision;
   const sheet = fc.insightSheet.insights;
   const income = sheet.find((i) => i.key === "monthly_income");
@@ -25,12 +25,13 @@ export function WhyChain({ fc }: { fc: FixtureCase }) {
       <h2 id="why-h">{d.outcome === "offer" ? "Why this offer?" : "Why this decision?"}</h2>
       <ol className="chain">
         <li>
-          Need v{fc.needVersion} · locked {hhmm(fc.lockedAt)} · verbatim text
+          Need v{fc.needVersion} · locked {istTime(fc.lockedAt)} · verbatim text
         </li>
         <li>
           {fc.consents.map((c) => (
-            <span key={c.source} className="chain-line">
-              {c.id.startsWith("internal") ? "Bank record" : `Consent ${c.id}`} · {c.label} · fetched {hhmm(c.fetched_at)}
+            <span key={c.fetchId} className="chain-line">
+              {c.consentId ? `Consent ${c.consentId.slice(0, 8)} (${istTime(c.grantedAt)})` : "Bank record, no consent needed"} ·{" "}
+              {c.label} · fetched {istTime(c.fetchedAt)}
             </span>
           ))}
         </li>

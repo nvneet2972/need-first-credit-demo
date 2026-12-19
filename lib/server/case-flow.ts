@@ -236,14 +236,16 @@ export async function evaluateNeedLine(
   db: SqlClient,
   actor: Actor,
   needLineId: string,
-  opts: { policyVersion?: string; rerunOf?: string | null; asOf?: string; engineVersion?: string } = {},
+  opts: { policyVersion?: string; rerunOf?: string | null; asOf?: string; engineVersion?: string; fetchIds?: string[] } = {},
 ) {
   const line = await needLine(db, needLineId);
   const policy = await loadPolicy(db, opts.policyVersion ?? baselinePolicyFile().document.version);
   const profile = await customerProfile(db, line.case_id);
+  // A re-run passes the fetches its baseline decision used, so only the policy differs.
   const fetches = await db.query<{ id: string; source: Source; fetched_at: Date | string; payload: unknown }>(
-    "select id, source, fetched_at, payload from public.fetches where need_line_id = $1 order by fetched_at",
-    [needLineId],
+    `select id, source, fetched_at, payload from public.fetches
+      where need_line_id = $1 and ($2::uuid[] is null or id = any ($2)) order by fetched_at`,
+    [needLineId, opts.fetchIds ?? null],
   );
   const asOf = opts.asOf ?? new Date().toISOString();
   const { insightSheet, decision } = evaluateCase({

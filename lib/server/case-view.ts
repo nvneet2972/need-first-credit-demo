@@ -3,7 +3,7 @@
  * service_role; every view is scoped to the current demo run.
  */
 import type { InsightSheet, Source } from "@/engine";
-import type { SqlClient } from "./db";
+import { SEEDER, type SqlClient } from "./db";
 import { needLinesOf, type NeedLineRow } from "./case-flow";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,10 +13,12 @@ const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOS
 
 export type SessionRow = { id: string; label: string; started_at: string };
 
-/** The current demo run: the newest session that is not archived. */
+/** The current demo run: the newest run the seeder started that is not archived. */
 export async function currentSession(db: SqlClient): Promise<SessionRow | null> {
   const [s] = await db.query<{ id: string; label: string; started_at: Date }>(
-    "select id, label, started_at from public.demo_sessions where archived_at is null order by started_at desc limit 1",
+    `select id, label, started_at from public.demo_sessions
+      where archived_at is null and created_by = $1 order by started_at desc limit 1`,
+    [SEEDER.p_actor],
   );
   return s ? { ...s, started_at: iso(s.started_at)! } : null;
 }
@@ -70,7 +72,7 @@ export async function listCases(db: SqlClient, sessionId: string): Promise<CaseL
      select c.id, c.persona_template, c.customer_type, cur.status as req_status,
             (select k.passed from public.kyc_checks k where k.case_id = c.id order by k.checked_at desc limit 1) as kyc_passed,
             (select count(*)::int from public.fetches f where f.requirement_row_id = cur.id) as fetches,
-            (select count(*)::int from public.insight_sheets s where s.requirement_row_id = cur.id) as sheets,
+            (select count(*)::int from public.decisions d where d.requirement_row_id = cur.id and d.policy_kind = 'baseline') as sheets,
             (select coalesce(sum(cardinality(nl.required_sources)), 0)::int from public.need_lines nl where nl.requirement_row_id = cur.id) as required,
             coalesce((
               select jsonb_agg(jsonb_build_object(
@@ -80,7 +82,8 @@ export async function listCases(db: SqlClient, sessionId: string): Promise<CaseL
                 from public.need_lines nl
                 left join lateral (
                   select dd.outcome, dd.offered_product, dd.offered_amount from public.decisions dd
-                   where dd.need_line_id = nl.id order by dd.created_at desc limit 1) d on true
+                   where dd.need_line_id = nl.id and dd.policy_kind = 'baseline'
+                   order by dd.created_at desc limit 1) d on true
                where nl.requirement_row_id = cur.id), '[]'::jsonb) as lines
        from public.cases c left join cur on cur.case_id = c.id
       where c.demo_session_id = $1
@@ -197,13 +200,16 @@ export async function loadCaseView(db: SqlClient, caseId: string): Promise<CaseV
       [req.id],
     );
     const sheets = await db.query<{ id: string; need_line_id: string; sheet: InsightSheet; as_of: Date; policy_version: string }>(
-      `select distinct on (need_line_id) id, need_line_id, sheet, as_of, policy_version
-         from public.insight_sheets where requirement_row_id = $1 order by need_line_id, created_at desc`,
+      // Baseline sheets only: a what-if re-run stores a sheet of its own (D26).
+      `select distinct on (s.need_line_id) s.id, s.need_line_id, s.sheet, s.as_of, s.policy_version
+         from public.insight_sheets s join public.policies p on p.version = s.policy_version and p.kind = 'baseline'
+        where s.requirement_row_id = $1 order by s.need_line_id, s.created_at desc`,
       [req.id],
     );
     const decisions = await db.query<{ need_line_id: string; outcome: string }>(
       `select distinct on (need_line_id) need_line_id, outcome
-         from public.decisions where requirement_row_id = $1 order by need_line_id, created_at desc`,
+         from public.decisions where requirement_row_id = $1 and policy_kind = 'baseline'
+        order by need_line_id, created_at desc`,
       [req.id],
     );
     const now = Date.now();

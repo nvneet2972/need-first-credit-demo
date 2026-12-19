@@ -1,13 +1,15 @@
-import { conflictInsights, type FixtureCase } from "@/lib/fixture-case";
-import { hhmm } from "@/lib/format";
+import Link from "next/link";
+import { conflictInsights } from "@/lib/baseline";
+import type { DecideCase } from "@/lib/decide-case";
+import { istTime } from "@/lib/format";
 
-/** The SOP's 7 steps. Steps 1–5 come from fixtures until their screens are built. */
-export function StepRail({ fc }: { fc: FixtureCase }) {
-  const consented = fc.consents.filter((c) => !c.id.startsWith("internal")).length;
+/** The SOP's 7 steps, from the stored records behind this decision. */
+export function StepRail({ fc }: { fc: DecideCase }) {
+  const consented = fc.consents.filter((c) => c.consentId !== null).length;
   const conflicts = conflictInsights(fc.insightSheet).length;
   const steps = [
-    { n: 1, title: "Need intake", sub: `locked ${hhmm(fc.lockedAt)} · v${fc.needVersion}` },
-    { n: 2, title: "Who + KYC", sub: "PAN + Aadhaar OTP (simulated)" },
+    { n: 1, title: "Need intake", sub: `locked ${istTime(fc.lockedAt)} · v${fc.needVersion}` },
+    { n: 2, title: "Who + KYC", sub: fc.kycAt ? `passed ${istTime(fc.kycAt)} (simulated)` : "—" },
     { n: 3, title: "Consent + OTP", sub: `${consented} source${consented === 1 ? "" : "s"} · ${consented} OTPs` },
     { n: 4, title: "Fetch data", sub: fc.consents.map((c) => c.label.toLowerCase()).join(", ") },
     {
@@ -32,8 +34,7 @@ export function StepRail({ fc }: { fc: FixtureCase }) {
         ))}
       </ol>
       <p className="rail-note">
-        Steps 1–5 are shown from synthetic fixtures in this build. Data cannot be fetched before step 1 is locked: the
-        database refuses out-of-order calls once it is connected.
+        <Link href={`/cases/${fc.caseId}`}>Steps 1–5 for this case →</Link>
       </p>
     </nav>
   );

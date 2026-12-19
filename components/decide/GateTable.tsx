@@ -1,5 +1,5 @@
 import type { GateResult, Policy, ProductEvaluation } from "@/engine";
-import type { FixtureCase } from "@/lib/fixture-case";
+import type { DecideCase } from "@/lib/decide-case";
 import { short } from "@/lib/format";
 import { RuleChip, StatusChip } from "./StatusChip";
 
@@ -91,7 +91,7 @@ function Cell({ g, p, policy }: { g: GateResult | undefined; p: ProductEvaluatio
 
 const STATUS_ORDER = { eligible: 0, refer: 1, need_data: 2, declined: 3 } as const;
 
-export function GateTable({ fc }: { fc: FixtureCase }) {
+export function GateTable({ fc }: { fc: DecideCase }) {
   const { decision, policy, excluded } = fc;
   // Ranked products first, in rank order; then referred, need-data, declined.
   const products = [...decision.products].sort(

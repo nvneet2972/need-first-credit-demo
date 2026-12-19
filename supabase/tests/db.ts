@@ -35,10 +35,47 @@ const BOOTSTRAP = `
   grant usage on schema public to anon, authenticated, service_role;
 `;
 
+/**
+ * What Supabase sets up in its own database before any migration runs: the
+ * API roles can use the public schema and get every new object by default.
+ * The migrations must revoke those defaults, so the scratch database starts
+ * from the same place (the access tests would prove nothing otherwise).
+ */
+const SUPABASE_DEFAULTS = `
+  grant usage on schema public to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+`;
+
+const migrationFiles = () =>
+  readdirSync(MIGRATIONS)
+    .filter((x) => x.endsWith(".sql"))
+    .sort()
+    .map((f) => readFileSync(path.join(MIGRATIONS, f), "utf8"));
+
 export async function openTestDb(): Promise<TestDb> {
   if (DB_URL) {
+    // A scratch database on the same Postgres server, one per test file, with
+    // the migrations applied: tests never touch the app's own data (the demo run).
     const { default: pg } = await import("pg");
-    const pool = new pg.Pool({ connectionString: DB_URL, max: 8 });
+    const name = `test_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const admin = new pg.Client({ connectionString: DB_URL });
+    await admin.connect();
+    await admin.query(`create database ${name}`);
+    await admin.end();
+    const url = new URL(DB_URL);
+    url.pathname = `/${name}`;
+    const pool = new pg.Pool({ connectionString: url.toString(), max: 8 });
+    await pool.query(SUPABASE_DEFAULTS);
+    for (const sql of migrationFiles()) await pool.query(sql);
+    const dropScratch = async () => {
+      await pool.end();
+      const a = new pg.Client({ connectionString: DB_URL });
+      await a.connect();
+      await a.query(`drop database if exists ${name} with (force)`);
+      await a.end();
+    };
     return {
       kind: "pg",
       async query(sql, params = [], role = "service_role") {
@@ -61,16 +98,14 @@ export async function openTestDb(): Promise<TestDb> {
           },
         };
       },
-      close: () => pool.end(),
+      close: dropScratch,
     };
   }
 
   const { PGlite } = await import("@electric-sql/pglite");
   const db = new PGlite();
   await db.exec(BOOTSTRAP);
-  for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith(".sql")).sort()) {
-    await db.exec(readFileSync(path.join(MIGRATIONS, f), "utf8"));
-  }
+  for (const sql of migrationFiles()) await db.exec(sql);
   return {
     kind: "pglite",
     async query(sql, params = [], role = "service_role") {

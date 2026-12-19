@@ -825,6 +825,37 @@ select:focus-visible {
   padding: 2px 6px;
 }
 
+/* ---- step 6: need-line tabs and saved what-ifs ---- */
+.line-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.line-tabs a {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.line-tabs a.current {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+details.diff {
+  margin-top: 8px;
+}
+
+details.diff summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
 @media (max-width: 1200px) {
   .decide,
   .case {
