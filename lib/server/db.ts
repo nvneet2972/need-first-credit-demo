@@ -42,13 +42,25 @@ export async function pgClient(connectionString: string) {
   const client: SqlClient & { close(): Promise<void>; pool: InstanceType<typeof pg.Pool> } = {
     pool,
     async query(sql, params = []) {
+      // One transaction with SET LOCAL: through Supabase's transaction pooler
+      // (Vercel) each transaction may run on a different server connection, so
+      // the role must be set inside the same transaction as the statement, and
+      // it ends with the transaction instead of leaking to the next user.
       const c = await pool.connect();
+      let healthy = true;
       try {
-        await c.query("set role service_role");
-        return (await c.query(sql, params)).rows;
+        await c.query("begin");
+        await c.query("set local role service_role");
+        const rows = (await c.query(sql, params)).rows;
+        await c.query("commit");
+        return rows;
+      } catch (e) {
+        await c.query("rollback").catch(() => {
+          healthy = false;
+        });
+        throw e;
       } finally {
-        await c.query("reset role").catch(() => undefined);
-        c.release();
+        c.release(!healthy);
       }
     },
     close: () => pool.end(),

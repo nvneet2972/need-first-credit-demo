@@ -1,9 +1,9 @@
 /**
  * Signs the browser tests in (design D22) and saves the session for every test.
  *
- * - E2E_EMAIL set: signs in with that invited account, asking for its password
- *   at a hidden prompt (or E2E_PASSWORD, for unattended runs). This is how the
- *   smoke test runs against the deployed URL.
+ * - E2E_EMAIL and E2E_PASSWORD set: signs in with that invited account. This
+ *   is how the smoke test runs against the deployed URL; `npm run smoke`
+ *   (scripts/smoke.ts) asks for the password and passes it in.
  * - Otherwise, on a local URL only: (re)creates the local test account
  *   e2e@demo.test with a fresh random password that is never printed, puts it
  *   on the allow-list, and signs in. globalTeardown takes it off again.
@@ -12,7 +12,6 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium, type FullConfig } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { askHidden } from "../lib/hidden-prompt";
 import { pgClient } from "../lib/server/db";
 import { isLocalUrl } from "./helpers";
 
@@ -53,11 +52,12 @@ export default async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]!.use.baseURL!;
   const email = process.env.E2E_EMAIL;
   const creds = email
-    ? { email, password: process.env.E2E_PASSWORD || (await askHidden(`Password for ${email} (not shown): `)) }
+    ? { email, password: process.env.E2E_PASSWORD ?? "" }
     : isLocalUrl(baseURL)
       ? await localTestAccount()
       : null;
-  if (!creds) throw new Error(`Set E2E_EMAIL (an invited demo account) to test ${baseURL}.`);
+  if (!creds) throw new Error(`Set E2E_EMAIL (an invited demo account) to test ${baseURL}, and run it with npm run smoke.`);
+  if (!creds.password) throw new Error("E2E_EMAIL is set but no password was given: run the smoke test with npm run smoke, which asks for it.");
 
   mkdirSync("e2e/.auth", { recursive: true });
   const browser = await chromium.launch();

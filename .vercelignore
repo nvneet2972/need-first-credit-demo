@@ -1,0 +1,16 @@
+# Never upload secrets, local state or test output.
+.env
+.env.*
+!.env.example
+.git
+node_modules
+.next
+.vercel
+.gstack
+coverage
+e2e/.auth
+e2e/.results
+playwright-report
+supabase/.temp
+supabase/.branches
+*.log

@@ -18,3 +18,5 @@ supabase/.branches
 e2e/.results/
 playwright-report/
 e2e/.auth/
+.vercel
+.env*

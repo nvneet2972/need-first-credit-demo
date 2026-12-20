@@ -2,6 +2,7 @@
  * npm run invite — manage the demo's invite-only accounts (design D22).
  *
  *   npm run invite -- add <email> [--label "Display name"]   create or re-admit; you type the password
+ *   (in PowerShell quote the dashes: npm run invite '--' add …, or npm drops them)
  *   npm run invite -- remove <email>                          take off the allow-list (next request refused)
  *   npm run invite -- list
  *
@@ -14,7 +15,8 @@
  * string and the service-role key are then asked for at hidden prompts, so
  * they never land in your shell history.
  */
-import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { askHidden } from "@/lib/hidden-prompt";
 import { pgClient } from "@/lib/server/db";
@@ -33,6 +35,27 @@ function argValue(flag: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
+/** The linked project's pooler address plus the database password, typed at a hidden prompt. */
+async function linkedDbUrl(): Promise<string> {
+  if (!existsSync("supabase/.temp/pooler-url")) return (await askHidden("Cloud database connection string (not shown): ")).trim();
+  const url = new URL(readFileSync("supabase/.temp/pooler-url", "utf8").trim());
+  url.password = await askHidden(`Database password for ${url.username}@${url.hostname} (not shown): `);
+  url.search = "?sslmode=require&uselibpqcompat=true";
+  return url.toString();
+}
+
+/** The service-role key from the Supabase CLI's own login; never printed. */
+function serviceKeyFromCli(ref: string): string | null {
+  const r = spawnSync("supabase", ["projects", "api-keys", "--project-ref", ref, "-o", "json"], { encoding: "utf8", shell: true });
+  if (r.status !== 0 || !r.stdout.includes("[")) return null;
+  try {
+    const keys = JSON.parse(r.stdout.slice(r.stdout.indexOf("["))) as { name?: string; api_key?: string }[];
+    return keys.find((k) => k.name === "service_role")?.api_key ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function findAuthUser(admin: SupabaseClient, email: string): Promise<string | null> {
   for (let page = 1; page < 50; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
@@ -45,21 +68,25 @@ async function findAuthUser(admin: SupabaseClient, email: string): Promise<strin
 }
 
 async function main() {
-  if (existsSync(".env.development.local") && !process.env.SUPABASE_URL) process.loadEnvFile(".env.development.local");
+  const remoteAllowed = process.argv.includes("--allow-remote");
+  if (!remoteAllowed && existsSync(".env.development.local") && !process.env.SUPABASE_URL) process.loadEnvFile(".env.development.local");
   const [cmd, rawEmail] = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && !(i > 0 && all[i - 1] === "--label"));
   if (!cmd || !["add", "remove", "list"].includes(cmd)) usage();
 
-  const authUrl = process.env.SUPABASE_URL;
-  // The cloud connection string holds the database password: ask for it rather than read it from the shell.
-  const dbUrl =
-    process.env.SUPABASE_DB_URL ||
-    (process.argv.includes("--allow-remote") ? (await askHidden("Cloud database connection string (not shown): ")).trim() : LOCAL_DB);
+  // With --allow-remote, the linked cloud project (supabase link) supplies the
+  // addresses; only the database password is typed, at a hidden prompt.
+  const linkedRef = remoteAllowed && existsSync("supabase/.temp/project-ref") ? readFileSync("supabase/.temp/project-ref", "utf8").trim() : null;
+  const authUrl = process.env.SUPABASE_URL || (linkedRef ? `https://${linkedRef}.supabase.co` : undefined);
+  const dbUrl = process.env.SUPABASE_DB_URL || (remoteAllowed ? await linkedDbUrl() : LOCAL_DB);
   if (!authUrl) throw new Error("Set SUPABASE_URL (locally it comes from .env.development.local).");
   const remote = [new URL(authUrl).hostname, new URL(dbUrl).hostname].filter((h) => !LOCAL_HOSTS.includes(h));
   if (remote.length && !process.argv.includes("--allow-remote")) {
     throw new Error(`Refusing to change accounts on ${remote.join(", ")}: pass --allow-remote for a non-local project.`);
   }
-  const serviceKey = cmd === "add" ? process.env.SUPABASE_SERVICE_ROLE_KEY || (await askHidden("Service-role key (not shown): ")).trim() : "";
+  const serviceKey =
+    cmd === "add"
+      ? process.env.SUPABASE_SERVICE_ROLE_KEY || (linkedRef && serviceKeyFromCli(linkedRef)) || (await askHidden("Service-role key (not shown): ")).trim()
+      : "";
   if (cmd === "add" && !serviceKey) throw new Error("A service-role key is needed to create accounts.");
 
   const db = await pgClient(dbUrl);

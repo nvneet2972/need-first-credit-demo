@@ -11,6 +11,10 @@ export const LOCAL_DB_URL = "postgresql://postgres:postgres@127.0.0.1:54322/post
 const cache = globalThis as typeof globalThis & { __needFirstDb?: Promise<SqlClient> };
 
 export function getDb(): Promise<SqlClient> {
-  cache.__needFirstDb ??= pgClient(process.env.SUPABASE_DB_URL ?? LOCAL_DB_URL);
+  const url = process.env.SUPABASE_DB_URL;
+  if (!url && process.env.NODE_ENV === "production") {
+    return Promise.reject(new Error("CONFIG: SUPABASE_DB_URL is not set for this deployment"));
+  }
+  cache.__needFirstDb ??= pgClient(url ?? LOCAL_DB_URL);
   return cache.__needFirstDb;
 }
